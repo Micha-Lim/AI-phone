@@ -65,7 +65,7 @@ export default function ChatScreen() {
       {contact ? (
         <KeyboardAvoidingView
           style={styles.container}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.header}>
             <Pressable
               accessibilityRole="button"
