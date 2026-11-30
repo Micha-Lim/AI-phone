@@ -36,6 +36,20 @@ export default function FeatureCenterScreen() {
 
         <Text style={styles.description}>角色与应用相关的内容，都可以在这里找到。</Text>
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/profile')}
+          style={({ pressed }) => [styles.profileShortcut, pressed && styles.pressed]}>
+          <View style={styles.profileIcon}>
+            <Text style={styles.profileIconText}>我</Text>
+          </View>
+          <View style={styles.entryText}>
+            <Text style={styles.entryTitle}>我的主页</Text>
+            <Text style={styles.entryDescription}>查看个人资料与照片展示</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+
         <View style={styles.entries}>
           {features.map((feature, index) => (
             <Pressable
@@ -114,6 +128,31 @@ const styles = StyleSheet.create({
   },
   entries: {
     gap: 10,
+  },
+  profileShortcut: {
+    minHeight: 78,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 20,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: '#34445C',
+    backgroundColor: '#172132',
+  },
+  profileIcon: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#314A6D',
+  },
+  profileIconText: {
+    color: '#D5E4FA',
+    fontSize: 16,
+    fontWeight: '700',
   },
   entry: {
     minHeight: 78,

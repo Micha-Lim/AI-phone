@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ContactAvatar } from '@/components/contact-avatar';
 import { Colors } from '@/constants/theme';
 import { mockContacts, mockConversations, type ChatMessage } from '@/constants/mock-data';
+import { userProfileMockData } from '@/constants/profile-mock-data';
 
 function getTimestamp() {
   return new Date().toLocaleTimeString('zh-CN', {
@@ -75,12 +76,23 @@ export default function ChatScreen() {
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
               <Text style={styles.backArrow}>‹</Text>
             </Pressable>
-            <ContactAvatar
-              label={contact.avatarLabel}
-              accessibilityLabel={`${contact.name}的头像`}
-              backgroundColor={contact.avatarColor}
-              size={42}
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`打开${contact.name}的角色主页`}
+              onPress={() =>
+                router.push({
+                  pathname: '/characters/[characterId]',
+                  params: { characterId: contact.id },
+                })
+              }
+              style={({ pressed }) => pressed && styles.avatarPressed}>
+              <ContactAvatar
+                label={contact.avatarLabel}
+                accessibilityLabel={`${contact.name}的头像`}
+                backgroundColor={contact.avatarColor}
+                size={42}
+              />
+            </Pressable>
             <View style={styles.headerText}>
               <Text style={styles.contactName}>{contact.name}</Text>
               <Text style={styles.status}>AI 角色 · 在线互动</Text>
@@ -100,12 +112,23 @@ export default function ChatScreen() {
               return (
                 <View key={message.id} style={[styles.messageRow, isUser && styles.userMessageRow]}>
                   {!isUser && (
-                    <ContactAvatar
-                      label={contact.avatarLabel}
-                      accessibilityLabel={`${contact.name}的头像`}
-                      backgroundColor={contact.avatarColor}
-                      size={30}
-                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`打开${contact.name}的角色主页`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/characters/[characterId]',
+                          params: { characterId: contact.id },
+                        })
+                      }
+                      style={({ pressed }) => pressed && styles.avatarPressed}>
+                      <ContactAvatar
+                        label={contact.avatarLabel}
+                        accessibilityLabel={`${contact.name}的头像`}
+                        backgroundColor={contact.avatarColor}
+                        size={30}
+                      />
+                    </Pressable>
                   )}
                   <View style={[styles.messageGroup, isUser && styles.userMessageGroup]}>
                     <View
@@ -121,6 +144,20 @@ export default function ChatScreen() {
                       {message.time}
                     </Text>
                   </View>
+                  {isUser && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="打开我的主页"
+                      onPress={() => router.push('/profile')}
+                      style={({ pressed }) => pressed && styles.avatarPressed}>
+                      <ContactAvatar
+                        label={userProfileMockData.avatarLabel}
+                        accessibilityLabel="我的头像"
+                        backgroundColor={userProfileMockData.avatarColor}
+                        size={30}
+                      />
+                    </Pressable>
+                  )}
                 </View>
               );
             })}
@@ -335,5 +372,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.76,
+  },
+  avatarPressed: {
+    opacity: 0.72,
   },
 });
