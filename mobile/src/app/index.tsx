@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import {router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ export default function HomeScreen() {
         <View>
           <Text style={styles.eyebrow}>AI PHONE</Text>
           <Text style={styles.title}>联系人</Text>
+
         </View>
         <Pressable
           accessibilityRole="button"
