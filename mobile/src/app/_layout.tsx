@@ -6,6 +6,7 @@ import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { UserProfileStartupGate } from '@/components/user-profile-startup-gate';
 import { Colors } from '@/constants/theme';
 import { DATABASE_NAME, initializeDatabase } from '@/database';
 
@@ -24,6 +25,7 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: Colors.dark.background },
             }}
           />
+          <UserProfileStartupGate />
         </ThemeProvider>
       </SQLiteProvider>
     </DatabaseInitializationErrorBoundary>
