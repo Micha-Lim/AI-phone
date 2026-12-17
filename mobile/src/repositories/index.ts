@@ -1,4 +1,18 @@
 export {
+  ModelConfigAlreadyExistsError,
+  ModelConfigDatabaseError,
+  ModelConfigNotFoundError,
+  ModelConfigRepository,
+  ModelConfigRepositoryError,
+  ModelConfigValidationError,
+} from './model-config.repository';
+export type {
+  CreateModelConfigInput,
+  ModelConfig,
+  ModelConfigRepositoryContract,
+  UpdateModelConfigInput,
+} from './model-config.repository';
+export {
   UserProfileDatabaseError,
   UserProfileNotFoundError,
   UserProfileRepository,
