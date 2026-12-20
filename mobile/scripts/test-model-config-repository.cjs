@@ -23,6 +23,7 @@ const expectedUuids = [
   '123e4567-e89b-42d3-a456-426614174000',
   '123e4567-e89b-42d3-a456-426614174001',
   '123e4567-e89b-42d3-a456-426614174002',
+  '123e4567-e89b-42d3-a456-426614174003',
 ];
 let uuidCalls = 0;
 const compiled = ts.transpileModule(repositorySource, {
@@ -134,6 +135,22 @@ async function main() {
     assert.equal(new Date(updated.updated_at).toISOString(), updated.updated_at);
     assert.ok(updated.updated_at > created.updated_at);
 
+    const preparedId = '123e4567-e89b-42d3-a456-426614174003';
+    const preparedCreatedAt = '2026-12-20T10:00:00.000Z';
+    const preparedUpdatedAt = '2026-12-20T10:00:01.000Z';
+    const preparedConfig = await repository.createModelConfigWithPreparedValues({
+      id: preparedId,
+      character_id: 'char-2',
+      provider_code: 'provider-c',
+      model_id: 'model-prepared',
+      created_at: preparedCreatedAt,
+      updated_at: preparedUpdatedAt,
+    });
+    assert.equal(preparedConfig.id, preparedId);
+    assert.equal(preparedConfig.created_at, preparedCreatedAt);
+    assert.equal(preparedConfig.updated_at, preparedUpdatedAt);
+    assert.equal(uuidCalls, 2);
+
     await assert.rejects(
       repository.createModelConfig({
         character_id: 'missing-character',
@@ -144,7 +161,7 @@ async function main() {
     );
     assert.equal(
       (await db.getFirstAsync('SELECT COUNT(*) AS count FROM model_configs;')).count,
-      1,
+      2,
     );
     assert.equal(uuidCalls, 3);
 
@@ -162,6 +179,7 @@ async function main() {
     console.log('PASS: create stores UUID v4, exact schema fields, and UTC ISO timestamps');
     console.log('PASS: duplicate character configuration is rejected and does not add a row');
     console.log('PASS: update preserves identity and refreshes updated_at');
+    console.log('PASS: prepared create persists caller-provided UUID and timestamps without generating replacements');
     console.log('PASS: missing Character FK and invalid inputs are surfaced without partial writes');
   } finally {
     db.close();

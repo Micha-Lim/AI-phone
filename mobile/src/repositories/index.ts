@@ -1,4 +1,12 @@
 export {
+  CharacterInitializationRepository,
+  CharacterInitializationRepositoryIntegrityError,
+} from './character-initialization.repository';
+export type {
+  CharacterInitializationPersistenceSet,
+  CharacterInitializationRepositoryContract,
+} from './character-initialization.repository';
+export {
   ModelConfigAlreadyExistsError,
   ModelConfigDatabaseError,
   ModelConfigNotFoundError,
@@ -8,8 +16,10 @@ export {
 } from './model-config.repository';
 export type {
   CreateModelConfigInput,
+  CreateModelConfigWithPreparedValuesInput,
   ModelConfig,
   ModelConfigRepositoryContract,
+  PreparedModelConfigRepositoryContract,
   UpdateModelConfigInput,
 } from './model-config.repository';
 export {

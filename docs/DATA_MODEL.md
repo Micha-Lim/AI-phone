@@ -57,8 +57,8 @@
 | 组别 | 实体 | 建议表名 | 主要归属键 / 关系 | 阶段提示 |
 |---|---|---|---|---|
 | 01 | `UserProfile` | `user_profiles` | UUID `id` + 固定为 `1` 的唯一 `singleton_key`；全局唯一一份，无 `User` 实体 | 昵称、签名为 MVP；头像 / 壁纸 / 照片 MVP 仅展示内置或 Mock 图片 |
-| 01 | `Contact` | `contacts` | `character_id`；与 Character 强制一对一 | `display_name_override` 为唯一联系人覆盖资料 |
-| 01 | `Character` | `characters` | `contact_id`；`deleted_at` 为角色级回收站标记；其他组统一引用 `character_id` | `name` 为基础身份；背景、性格、说话风格为未来扩展 |
+| 01 | `Contact` | `contacts` | `character_id` 非空外键并具有 UNIQUE 约束；业务上与 Character 一对一 | `display_name_override` 为唯一联系人覆盖资料 |
+| 01 | `Character` | `characters` | `id` 为主键；`deleted_at` 为角色级回收站标记；其他组统一引用 `character_id` | `name` 为基础身份；背景、性格、说话风格为未来扩展 |
 | 01 | `CharacterProfile` | `character_profiles` | `character_id` 唯一 | 昵称、签名等持久资料；头像 / 壁纸 / 照片为 MVP 展示概念，文件关联未来扩展 |
 | 01 | `CharacterProfileHistory` | `character_profile_histories` | `character_profile_id` | 每次资料变化保存完整快照；恢复旧版创建新版本 |
 | 02 | `Conversation` | `conversations` | `character_id` 唯一；每角色业务上恰有一个 | 会话不保存可推导标题、摘要或当前分支 |
@@ -98,13 +98,13 @@
 ### 5.1 主身份和角色模块关系
 
 - 第一版只有一份全局 `UserProfile`，由所有角色共享；不创建 `User` 实体，不为每个角色重复创建用户主页，也不保存用户主页历史。
-- 一个 `Character` 必须对应一个 `Contact`，一个 `Contact` 必须对应一个 `Character`。角色创建时自动创建 Contact，并与 `CharacterProfile` 在同一创建流程中保持一致。
+- 一个 `Character` 必须对应一个 `Contact`，一个 `Contact` 必须对应一个 `Character`。角色创建时必须在同一事务中创建 Character 和 Contact，并与 `CharacterProfile` 在同一创建流程中保持一致。
 - 联系人显示名优先使用有效 `Contact.display_name_override`；无备注时读取 `CharacterProfile.nickname`。联系人不独立保存角色头像、签名、壁纸或照片。
 - `Character.name` 是角色基础身份名字；`CharacterProfile.nickname` 是主页展示昵称，二者分开保存。
 - 每个 `Character` 业务上恰有一个 `Conversation`，且该会话恰有一条根 `Branch`；另有一本 `Worldbook`、一本 `CharacterDiary` 和一份当前 `ModelConfig`。这些均是独立实体，不应合并到角色或主页记录。
 - 新角色须初始化唯一 `Conversation` 和该会话唯一根 `Branch`；根支的 `parent_branch_id` 与 `fork_message_id` 均为 `NULL`。该流程还创建 `Contact`、`CharacterProfile` 及初始 v1 历史快照、`Worldbook`、`CharacterDiary`，并使用有效 App 默认模型创建独立 `ModelConfig`。任一步失败都不得留下不完整创建结果；若不存在有效默认模型，先提示用户完成配置或选择可用模型，不创建虚假的有效配置。
 - `CharacterProfile` 与 `Character` 一对一。角色创建时立即生成完整主页历史快照 v1；后续每次资料变化保存完整快照。恢复旧版本产生新版本，不覆盖或删除原历史；不记录修改来源或恢复来源 ID。
-- 第一组 Contact–Character 双向复合延迟外键是数据库强制一对一的**候选方案**，尚未在目标 Expo SQLite 环境验证。Conversation / Worldbook / CharacterDiary 唯一外键只约束“至多一个”，各自至少一条仍需创建流程和数据库实现共同验证。
+- `contacts.character_id` 是指向 `characters.id` 的非空外键并具有 UNIQUE 约束，保证每个 Contact 属于一个有效 Character，且每个 Character 至多关联一个 Contact；该约束不保证每个 Character 至少有一个 Contact。业务要求的 Contact 存在性由角色初始化流程在同一事务中创建 Character 和 Contact 保证。Conversation / Worldbook / CharacterDiary 唯一外键只约束“至多一个”，各自至少一条仍需创建流程和数据库实现共同验证。
 
 ### 5.2 Conversation、Branch、Message 与互动数据
 
@@ -148,7 +148,7 @@ erDiagram
         TEXT id PK
         TEXT deleted_at
     }
-    CHARACTER ||--|| CONTACT : "强制一对一"
+    CHARACTER ||--|| CONTACT : "业务上一对一；初始化事务保证存在"
     CHARACTER ||--|| CHARACTER_PROFILE : "当前主页"
     CHARACTER_PROFILE ||--o{ CHARACTER_PROFILE_HISTORY : "完整快照"
     CHARACTER ||--|| CONVERSATION : "业务上恰有一个"
@@ -192,7 +192,7 @@ erDiagram
 说明：
 
 - `UserProfile.singleton_key` 必须固定为 `1` 并具有唯一约束及固定值检查约束，保证数据库中至多一条记录；App 初始化保证至少一条。
-- `Character` 与 `Contact` 的强制一对一是已确认业务约束；其数据库实现候选尚未验证。
+- `Character` 与 `Contact` 的强制一对一是已确认业务约束。数据库通过 `contacts.character_id` 的非空外键与 UNIQUE 约束保证 Contact 属于有效 Character 且每个 Character 至多关联一个 Contact；数据库约束本身不保证每个 Character 必有 Contact，该存在性由角色初始化事务保证。
 - 第一版只有一个全局 `UserProfile`，由所有角色共享；不需要 `User` 实体。
 - `Character`、`Conversation`、`Worldbook`、`CharacterDiary`、`ModelConfig` 的“恰有一个”属于业务规则；一般唯一外键只能防止多个，不保证至少一个。
 - 图片 / 普通文件类型的 `MessageAttachment.file_id` 关联第一版 `File` 本体；链接通过 `link_url`，不关联 File。主页图片文件关联仍属未来扩展。
@@ -237,7 +237,7 @@ API Key、访问令牌、密码、Cookie、私钥和其他秘密凭据：**明�
 以下只保留真正尚未决定的业务细节或技术实现；本节不得重新把已确认规则标为待确认。
 
 1. **Character 身份设定与 Worldbook 重叠**：第一组未来扩展的 `Character.background`、`personality`、`speaking_style` 与第三组 MVP Worldbook 内容的权威来源、分工及同步方式仍需确定。
-2. **必须存在的关联实体约束**：`UserProfile` 第一版全局恰有一份；数据库以固定为 `1` 的唯一 `singleton_key` 和检查约束保证至多一条，App 初始化流程保证至少一条；两者共同实现恰有一份。每个 `Character` 必须有 Contact、Conversation、其唯一根 Branch、Worldbook、CharacterDiary、CharacterProfile 和 ModelConfig。具体 SQLite 约束兼容性及角色关联完整性 / 创建事务仍待验证。
+2. **必须存在的关联实体约束**：`UserProfile` 第一版全局恰有一份；数据库以固定为 `1` 的唯一 `singleton_key` 和检查约束保证至多一条，App 初始化流程保证至少一条；两者共同实现恰有一份。每个 `Character` 必须有 Contact、Conversation、其唯一根 Branch、Worldbook、CharacterDiary、CharacterProfile 和 ModelConfig。`contacts.character_id` 的非空外键与 UNIQUE 约束保证 Contact 归属有效且每个 Character 至多一个 Contact；角色初始化事务保证新建 Character 同时具有 Contact。其他关联记录的完整性仍由创建流程和事务保证。
 3. **Branch 与跨实体约束**：每个 Conversation 恰有一条根支、根支两个字段为空已确认；如何在 SQLite 中强制根支唯一并验证父子同 Conversation、fork 锚点可见路径、无环，以及 DiaryEntry / Memory / SharedExperience 来源属于同角色和有效分支，属于技术实现待验证。
 4. **Memory 的分支上下文实现**：MVP 每条 Memory 只归属一个 `branch_id`，仅管理 / 读取当前分支，不自动继承祖先记忆，不在兄弟分支间自动共享分叉后记忆，也不实现跨分支合并、同步或继承。未来方向是共享来源于分叉前共享历史的祖先记忆、继续隔离分叉后记忆且不复制记录；可见范围、来源判定及实现细节仍待设计。
 5. **记忆引擎生命周期同步**：Memory / SharedExperience 的业务真源是 AI-phone 数据库。外部引擎的回收站 / 历史 / 同步责任、引擎数据如何进入和退出可恢复状态、记忆修订及最终清理期限仍待确定。
@@ -252,7 +252,7 @@ API Key、访问令牌、密码、Cookie、私钥和其他秘密凭据：**明�
 
 ## 9. 数据库实施前必须验证的技术问题
 
-- 在目标 Expo SQLite / SQLite 版本验证外键启用、延迟复合外键、唯一 / 部分索引、事务提交和 Migration 兼容；Contact–Character 强制一对一候选方案须数据库层验证，不可只靠前端或普通服务层检查。
+- 在目标 Expo SQLite / SQLite 版本验证外键启用、延迟复合外键、唯一 / 部分索引、事务提交和 Migration 兼容；验证 `contacts.character_id` 非空外键与 UNIQUE 约束，并确认角色初始化事务在同一事务中创建 Character 和 Contact。不要将“每个 Character 必有 Contact”归因于数据库约束本身。
 - 验证 UUID v4 生成与 `TEXT` 保存、UTC ISO 8601 时间戳格式，以及 UI 转换为设备本地时间；验证日记本地 `entry_date` 不与 UTC `created_at` 混淆。
 - 验证 `UserProfile.singleton_key` 固定为 `1` 的唯一约束 / 检查约束，以及 App 初始化保证至少一条记录；两者结合保证全局恰有一份。验证 Character 创建流程中 `Character`、`Contact`、`CharacterProfile`、初始 v1 历史快照、Conversation、唯一根 Branch、Worldbook、CharacterDiary 和从有效默认模型派生的 ModelConfig 一致创建 / 整体回滚的事务边界。
 - 验证 Conversation / Branch 根支唯一、根支 `parent_branch_id` 与 `fork_message_id` 均为空、Branch 同会话父子关系、fork 锚点可见路径和无环校验；不能因校验复杂而复制共享历史消息。

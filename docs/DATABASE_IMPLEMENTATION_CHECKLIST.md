@@ -20,8 +20,9 @@
 | Python SQLite DDL 建库检查 | 29 表、23 显式索引成功创建；`foreign_keys=1` |
 | Python SQLite 约束验证结果 | PASS 38 / FAIL 0 / SKIP 3 |
 | Android Expo Go 逐表独立验收 | 未逐表执行 / 未提供逐表结果 |
-| 已实现 Repository 的表数 | 1（`user_profiles`） |
-| 尚无 Repository 的表数 | 28 |
+| 已实现完整 Repository 的表数 | 2（`user_profiles`、`model_configs`） |
+| 尚无完整 CRUD Repository 的表数 | 27 |
+| 另有角色初始化专用写入支持的表数 | 8（不计为完整 Repository） |
 
 ### 模块表数
 
@@ -50,17 +51,17 @@
 | 表名 | Migration | Python DDL | Android 逐表 | Repository | 业务 / Repository 测试 | 备注 |
 |---|---|---|---|---|---|---|
 | `user_profiles` | 是 | 建表及约束测试 PASS | 未逐表验收 | 已实现 | Node 内存 SQLite 回归 PASS；Android Expo Go CRUD / 单例保护由用户报告通过 | 首次启动昵称填写流程已接入 Gate；没有 Migration 自动插入资料。 |
-| `contacts` | 是 | 建表及外键、延迟外键、UNIQUE 测试 PASS | 未逐表验收 | 未实现 | 未实现 | 角色与联系人归属仍需角色创建事务处理。 |
-| `characters` | 是 | 建表 PASS；参与外键测试 | 未逐表验收 | 未实现 | 未实现 | 角色软删除使用 Schema 中的 `deleted_at`。 |
-| `character_profiles` | 是 | 建表及 `character_id` UNIQUE 测试 PASS | 未逐表验收 | 未实现 | 未实现 | — |
-| `character_profile_histories` | 是 | 建表及组合 UNIQUE 测试 PASS | 未逐表验收 | 未实现 | 未实现 | — |
+| `contacts` | 是 | 建表及外键、延迟外键、UNIQUE 测试 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与归属检查 PASS；Android 未验收 | `contacts.character_id` 归属由同一事务写入并核验。 |
+| `characters` | 是 | 建表 PASS；参与外键测试 | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与回滚测试 PASS；Android 未验收 | 角色软删除使用 Schema 中的 `deleted_at`。 |
+| `character_profiles` | 是 | 建表及 `character_id` UNIQUE 测试 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与资料归属检查 PASS；Android 未验收 | — |
+| `character_profile_histories` | 是 | 建表及组合 UNIQUE 测试 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始 v1 快照检查 PASS；Android 未验收 | — |
 
 ### 3.2 聊天（4 张）
 
 | 表名 | Migration | Python DDL | Android 逐表 | Repository | 业务 / Repository 测试 | 备注 |
 |---|---|---|---|---|---|---|
-| `conversations` | 是 | 建表及 `character_id` UNIQUE 测试 PASS | 未逐表验收 | 未实现 | 未实现 | — |
-| `branches` | 是 | 建表及父分支、复合外键、fork 引用、CHECK、部分唯一索引测试 PASS | 未逐表验收 | 未实现 | 未实现 | 同一会话归属测试不覆盖可见祖先路径、无环等业务校验。 |
+| `conversations` | 是 | 建表及 `character_id` UNIQUE 测试 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与归属检查 PASS；Android 未验收 | — |
+| `branches` | 是 | 建表及父分支、复合外键、fork 引用、CHECK、部分唯一索引测试 PASS | 未逐表验收 | 根分支初始化写入（非完整 CRUD） | Node SQLite 根分支与外键检查 PASS；Android 未验收 | 同一会话归属测试不覆盖可见祖先路径、无环等业务校验。 |
 | `messages` | 是 | 建表及 sender/status CHECK、分支序号 UNIQUE 测试 PASS | 未逐表验收 | 未实现 | 未实现 | — |
 | `message_attachments` | 是 | 建表及 payload CHECK 测试 PASS | 未逐表验收 | 未实现 | 未实现 | 图片、文件、链接载荷组合由当前 DDL CHECK 测试。 |
 
@@ -68,9 +69,9 @@
 
 | 表名 | Migration | Python DDL | Android 逐表 | Repository | 业务 / Repository 测试 | 备注 |
 |---|---|---|---|---|---|---|
-| `worldbooks` | 是 | 建表 PASS | 未逐表验收 | 未实现 | 未实现 | — |
+| `worldbooks` | 是 | 建表 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与归属检查 PASS；Android 未验收 | — |
 | `worldbook_entries` | 是 | 建表及启用状态 CHECK 测试 PASS | 未逐表验收 | 未实现 | 未实现 | 删除 / 恢复业务流程尚未实现。 |
-| `character_diaries` | 是 | 建表 PASS | 未逐表验收 | 未实现 | 未实现 | — |
+| `character_diaries` | 是 | 建表 PASS | 未逐表验收 | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与归属检查 PASS；Android 未验收 | — |
 | `diary_entries` | 是 | 建表 PASS | 未逐表验收 | 未实现 | 未实现 | — |
 | `diary_notes` | 是 | 建表及 `author_type` CHECK 测试 PASS | 未逐表验收 | 未实现 | 未实现 | 用户 / 角色作者身份的跨记录校验尚未实现。 |
 
@@ -128,23 +129,26 @@
 
 ### 4.4 Repository 与业务功能
 
-- 当前 Repository 覆盖 `user_profiles` 和 `model_configs`；[UserProfileRepository](../mobile/src/repositories/user-profile.repository.ts) 具有查询、显式创建、更新和单例冲突处理；[ModelConfigRepository](../mobile/src/repositories/model-config.repository.ts) 支持按角色查询、创建和更新当前非秘密模型配置。
-- 自动化回归脚本 [test-user-profile-repository.cjs](../mobile/scripts/test-user-profile-repository.cjs) 使用 Node 内存 SQLite；本次运行通过。它不是 Android 测试，也不代表其余 27 张表已有 Repository。
+- 完整 Repository 覆盖 `user_profiles` 和 `model_configs`；[UserProfileRepository](../mobile/src/repositories/user-profile.repository.ts) 具有查询、显式创建、更新和单例冲突处理；[ModelConfigRepository](../mobile/src/repositories/model-config.repository.ts) 支持按角色查询、创建和更新当前非秘密模型配置。
+- 自动化回归脚本 [test-user-profile-repository.cjs](../mobile/scripts/test-user-profile-repository.cjs) 使用 Node 内存 SQLite；本次运行通过。它不是 Android 测试，也不代表其余 27 张表已有完整 CRUD Repository。
 - 自动化回归脚本 [test-model-config-repository.cjs](../mobile/scripts/test-model-config-repository.cjs) 使用 Node 内存 SQLite；覆盖查询、创建、更新、唯一冲突、缺失配置、外键失败和数据库异常。该测试不是 Android 真机验证。
-- 首次启动昵称填写 Gate 已接入根布局，但对其它数据表的业务 Repository、业务 Service 和端到端业务流程尚未实现。
-- 其余 27 张表的 Repository 和独立业务测试均未实现。
+- [CharacterInitializationRepository](../mobile/src/repositories/character-initialization.repository.ts) 仅提供角色初始化所需的八张表写入和提交前完整性核验，不是这些表的完整 CRUD Repository。
+- [CharacterInitializationService](../mobile/src/services/character-initialization.service.ts) 已实现九表初始化事务；[test-character-initialization-service.cjs](../mobile/scripts/test-character-initialization-service.cjs) 使用 Node 内存 SQLite 覆盖成功初始化、模型选择/验证阻止、写入失败回滚和延迟外键提交失败。该测试不是 Android / Expo SQLite 验收。
+- [dev-character-initialization-test.tsx](../mobile/src/app/dev-character-initialization-test.tsx) 提供 `__DEV__` 专用路由 `/dev-character-initialization-test`，供 Expo Go 手动验证 Provider 连接、九表查询、唯一 / 延迟外键及偏好不变；仅清理本次生成的测试 ID。该路由尚未在 Android 上运行。
+- 当前没有生产模型目录或可用性验证实现；ModelValidator 的 `not_implemented`、不可用及异常结果会阻止创建。角色创建 UI 尚未接入。
+- 其余未列出的表仍无对应的 Repository 写入支持；已有的角色初始化写入方法不代表完整 Repository 或业务模块完成。
 
 ### 4.5 App 默认模型偏好
 
 - 已实现本地默认模型偏好模块 [default-model-preference.ts](../mobile/src/preferences/default-model-preference.ts)，使用 AsyncStorage 保存非敏感 `provider_code` 与 `model_id`；它是本地偏好，不是 SQLite 表，不新增 Migration，也不改变 29 张表。
 - 独立回归脚本 [test-default-model-preference.cjs](../mobile/scripts/test-default-model-preference.cjs) 使用隔离的内存 Mock Storage，不读取或修改真实用户偏好。
-- 此模块仅读写偏好，不判断模型是否有效，不保存 API Key、Token 等秘密，也未接入角色创建流程。
-- `ModelConfigRepository` 与 `CharacterInitializationService` 仍未实现；`model_configs` 表的 Repository 和角色初始化状态不得据此标记完成。
+- 此模块仅存取非敏感偏好，不判断模型是否有效，不保存 API Key、Token 等秘密。CharacterInitializationService 在未提供临时选择时读取该偏好；临时选择不写回全局偏好。
+- `ModelConfigRepository` 已实现；CharacterInitializationService 已有 Node SQLite 自动化验证，但没有 Android 真机验收和角色创建 UI 接入。不得将 Service 测试结果误记为模型真实可用性验证。
 
 ## 5. 已知差异、遗漏与待确认事项
 
 1. **未发现当前 MVP 表清单的结构差异。**Schema、设计 SQL、验证 DDL 和 Migration 的表名一致。
-2. **SQLite 约束测试不等于业务规则已全部实现。**三个 SKIP 项及 `DATA_MODEL.md` 标记的跨表归属、分支可见性、无环和创建完整性仍需应用层事务 / Repository 验证。
+2. **SQLite 约束测试不等于业务规则已全部实现。**角色九表初始化的归属与根分支完整性已由 Service 在事务内核验，并通过 Node SQLite 测试；Android / Expo SQLite 尚未验收。三个 SKIP 项及分支可见祖先历史、无环等其它跨表业务规则仍需应用层验证。
 3. **Android 真机缺少逐表测试记录。**目前有整体启动与 UserProfile 操作的用户报告，不应扩展解释为 29 张表所有约束均已逐项通过。
 4. **Schema 仍有 Pending 设计。**例如 `Memory.importance`、File 生命周期状态字段和 `SharedExperience.started_at` / `ended_at` 不在当前 DDL；不得在实现进度中当作已实现字段。
 5. **业务模块分类依据**为 `SQLITE_SCHEMA.md` 的五个分组小节；Files、模型、备份、权限和日志归入系统模块。未发现归属不明确的 MVP 表。
@@ -153,11 +157,11 @@
 
 | 模块 | 表数 | Migration | Repository | Repository / 业务自动化测试 | 当前状态 |
 |---|---:|---|---|---|---|
-| 基础身份 | 5 | 5/5 | 1/5 张表 | UserProfile 回归通过；其余未实现 | 部分开始 |
-| 聊天 | 4 | 4/4 | 0/4 | 未实现 | Schema / Migration 已完成 |
-| 角色内容 | 5 | 5/5 | 0/5 | 未实现 | Schema / Migration 已完成 |
+| 基础身份 | 5 | 5/5 | 1/5 完整 Repository；4 张有初始化写入 | UserProfile 回归与角色初始化 Node SQLite 测试通过；Android 未逐表验收 | 部分开始 |
+| 聊天 | 4 | 4/4 | 0/4 完整 Repository；`branches` 有根分支初始化写入 | 角色初始化 Node SQLite 测试通过；Android 未逐表验收 | 初始化流程部分开始 |
+| 角色内容 | 5 | 5/5 | 0/5 完整 Repository；`worldbooks`、`character_diaries` 有初始化写入 | 角色初始化 Node SQLite 测试通过；Android 未逐表验收 | 初始化流程部分开始 |
 | 互动与记忆 | 5 | 5/5 | 0/5 | 未实现 | Schema / Migration 已完成 |
-| 系统、文件与备份 | 10 | 10/10 | 1/10 | ModelConfig Repository 回归通过；其余未实现 | 部分开始 |
+| 系统、文件与备份 | 10 | 10/10 | 1/10 完整 Repository | ModelConfig Repository 回归通过；其余未实现 | 部分开始 |
 
 “Schema / Migration 已完成”只描述结构，不代表模块 Repository、Service 或业务功能完成。
 

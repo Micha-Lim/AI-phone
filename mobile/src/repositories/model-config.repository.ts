@@ -16,6 +16,12 @@ export interface CreateModelConfigInput {
   model_id: string;
 }
 
+export interface CreateModelConfigWithPreparedValuesInput extends CreateModelConfigInput {
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UpdateModelConfigInput {
   provider_code?: string;
   model_id?: string;
@@ -27,6 +33,13 @@ export interface ModelConfigRepositoryContract {
   updateModelConfig(
     characterId: string,
     input: UpdateModelConfigInput,
+  ): Promise<ModelConfig>;
+}
+
+export interface PreparedModelConfigRepositoryContract
+  extends ModelConfigRepositoryContract {
+  createModelConfigWithPreparedValues(
+    input: CreateModelConfigWithPreparedValuesInput,
   ): Promise<ModelConfig>;
 }
 
@@ -73,7 +86,7 @@ interface ModelConfigRow {
   updated_at: string;
 }
 
-export class ModelConfigRepository implements ModelConfigRepositoryContract {
+export class ModelConfigRepository implements PreparedModelConfigRepositoryContract {
   constructor(private readonly db: SQLiteDatabase) {}
 
   async getByCharacterId(characterId: string): Promise<ModelConfig | null> {
@@ -97,19 +110,31 @@ export class ModelConfigRepository implements ModelConfigRepositoryContract {
   async createModelConfig(input: CreateModelConfigInput): Promise<ModelConfig> {
     validateCreateInput(input);
 
-    const id = randomUUID();
     const timestamp = new Date().toISOString();
+    return this.createModelConfigWithPreparedValues({
+      ...input,
+      id: randomUUID(),
+      created_at: timestamp,
+      updated_at: timestamp,
+    });
+  }
+
+  async createModelConfigWithPreparedValues(
+    input: CreateModelConfigWithPreparedValuesInput,
+  ): Promise<ModelConfig> {
+    validatePreparedCreateInput(input);
+
     try {
       await this.db.runAsync(
         `INSERT INTO model_configs
            (id, character_id, provider_code, model_id, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?);`,
-        id,
+        input.id,
         input.character_id,
         input.provider_code,
         input.model_id,
-        timestamp,
-        timestamp,
+        input.created_at,
+        input.updated_at,
       );
     } catch (error) {
       if (isCharacterConfigUniqueError(error)) {
@@ -201,6 +226,19 @@ function validateCreateInput(input: CreateModelConfigInput): void {
   validateCharacterId(input.character_id);
   if (typeof input.provider_code !== 'string' || typeof input.model_id !== 'string') {
     throw new ModelConfigValidationError('provider_code and model_id must be strings.');
+  }
+}
+
+function validatePreparedCreateInput(input: CreateModelConfigWithPreparedValuesInput): void {
+  validateCreateInput(input);
+  if (
+    typeof input.id !== 'string' ||
+    typeof input.created_at !== 'string' ||
+    typeof input.updated_at !== 'string'
+  ) {
+    throw new ModelConfigValidationError(
+      'id, created_at, and updated_at must be strings when provided.',
+    );
   }
 }
 
