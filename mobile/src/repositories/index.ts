@@ -1,4 +1,12 @@
 export {
+  ContactDatabaseError,
+  ContactNotFoundError,
+  ContactRepository,
+  ContactRepositoryError,
+  ContactValidationError,
+} from './contact.repository';
+export type { Contact } from './contact.repository';
+export {
   CharacterInitializationRepository,
   CharacterInitializationRepositoryIntegrityError,
 } from './character-initialization.repository';
