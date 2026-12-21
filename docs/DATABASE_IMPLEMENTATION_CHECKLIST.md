@@ -53,7 +53,7 @@
 |---|---|---|---|---|---|---|
 | `user_profiles` | 是 | 建表及约束测试 PASS | 未逐表验收 | 已实现 | Node 内存 SQLite 回归 PASS；Android Expo Go CRUD / 单例保护由用户报告通过 | 首次启动昵称填写流程已接入 Gate；没有 Migration 自动插入资料。 |
 | `contacts` | 是 | 建表及外键、延迟外键、UNIQUE 测试 PASS | 角色初始化 Expo Go 验收 PASS | 已实现审核范围内最小 Repository API；非完整 CRUD | ContactRepository Node 内存 SQLite 测试 PASS；角色初始化 Node 与 Android Expo Go 验收 PASS | 仅查询和更新备注；创建仍由角色初始化专用写入组件负责。 |
-| `characters` | 是 | 建表 PASS；参与外键测试 | 角色初始化 Expo Go 验收 PASS | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与回滚测试 PASS；Android Expo Go 九表验收 PASS（用户报告） | 角色软删除使用 Schema 中的 `deleted_at`。 |
+| `characters` | 是 | 建表 PASS；参与外键测试 | 角色初始化 Expo Go 验收 PASS | 已实现审核范围内最小 Repository API；非完整 CRUD | CharacterRepository Node 内存 SQLite 测试 PASS；角色初始化 Node 与 Android Expo Go 验收 PASS | 提供查询、软删除和恢复；角色创建仍由角色初始化专用组件负责。 |
 | `character_profiles` | 是 | 建表及 `character_id` UNIQUE 测试 PASS | 角色初始化 Expo Go 验收 PASS | 初始化写入（非完整 CRUD） | Node SQLite Service 初始化与资料归属检查 PASS；Android Expo Go 九表及关系验收 PASS（用户报告） | — |
 | `character_profile_histories` | 是 | 建表及组合 UNIQUE 测试 PASS | 角色初始化 Expo Go 验收 PASS | 初始化写入（非完整 CRUD） | Node SQLite Service 初始 v1 快照检查 PASS；Android Expo Go 快照验收 PASS（用户报告） | — |
 
@@ -133,9 +133,11 @@
 
 - 完整 Repository 覆盖 `user_profiles` 和 `model_configs`；[UserProfileRepository](../mobile/src/repositories/user-profile.repository.ts) 具有查询、显式创建、更新和单例冲突处理；[ModelConfigRepository](../mobile/src/repositories/model-config.repository.ts) 支持按角色查询、创建和更新当前非秘密模型配置。
 - [ContactRepository](../mobile/src/repositories/contact.repository.ts) 已实现经审核的最小接口：按 ID / Character 查询及更新或清除备注。它不是完整 CRUD Repository，不提供创建、删除或列表；Contact 创建仍由角色初始化专用组件负责。
+- [CharacterRepository](../mobile/src/repositories/character.repository.ts) 已实现经审核的最小接口：按 ID 查询、查询活动 / 已删除角色、软删除和恢复。它不是完整 CRUD Repository，不提供创建或名称更新；角色创建仍由角色初始化专用组件负责。软删除 / 恢复只更新 `characters.deleted_at`，不改动子表或设备权限。
 - 自动化回归脚本 [test-user-profile-repository.cjs](../mobile/scripts/test-user-profile-repository.cjs) 使用 Node 内存 SQLite；本次运行通过。它不是 Android 测试，也不代表其余 27 张表已有完整 CRUD Repository。
 - 自动化回归脚本 [test-model-config-repository.cjs](../mobile/scripts/test-model-config-repository.cjs) 使用 Node 内存 SQLite；覆盖查询、创建、更新、唯一冲突、缺失配置、外键失败和数据库异常。该测试不是 Android 真机验证。
 - 自动化测试 [test-contact-repository.cjs](../mobile/scripts/test-contact-repository.cjs) 使用独立 Node 内存 SQLite，覆盖按 ID / Character 查询、备注更新 / 清除、验证 / NotFound / 数据库错误，以及主键、`character_id` 唯一约束和延迟外键提交回滚；不是 Android 真机验收。
+- 自动化测试 [test-character-repository.cjs](../mobile/scripts/test-character-repository.cjs) 使用独立 Node 内存 SQLite 和项目验证 DDL，覆盖 ID 查询、活动 / 已删除筛选、软删除 / 恢复读回、子表数据及独立删除标记保留、NotFound、输入校验和数据库查询 / 写入异常；不是 Android 真机验收。
 - [CharacterInitializationRepository](../mobile/src/repositories/character-initialization.repository.ts) 仅提供角色初始化所需的八张表写入和提交前完整性核验，不是这些表的完整 CRUD Repository。
 - [CharacterInitializationService](../mobile/src/services/character-initialization.service.ts) 已完成九张表的事务初始化；[CharacterInitializationRepository](../mobile/src/repositories/character-initialization.repository.ts) 是初始化专用写入及完整性核验组件，不代表九张表都实现了完整 CRUD Repository。
 - [test-character-initialization-service.cjs](../mobile/scripts/test-character-initialization-service.cjs) 的 Node 内存 SQLite 自动化测试通过，覆盖九表逐表回读、关联和 v1 快照、唯一约束、九个写入阶段故障注入并逐表确认完整回滚、最终完整性检查失败回滚、八张关联表的延迟外键提交失败回滚，以及模型 / 偏好失败时零写入。Node 测试不是 Android 验收。

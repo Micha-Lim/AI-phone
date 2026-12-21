@@ -1,4 +1,12 @@
 export {
+  CharacterDatabaseError,
+  CharacterNotFoundError,
+  CharacterRepository,
+  CharacterRepositoryError,
+  CharacterValidationError,
+} from './character.repository';
+export type { Character } from './character.repository';
+export {
   ContactDatabaseError,
   ContactNotFoundError,
   ContactRepository,
